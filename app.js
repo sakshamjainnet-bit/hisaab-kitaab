@@ -1,4 +1,11 @@
 const $=id=>document.getElementById(id);
+const SUPABASE_URL = "https://ximexhmurhkgdhmdkoba.supabase.co";
+const SUPABASE_KEY = "sb_publishable_s_YSvxTSrrFm1nFCIfdLTA_-5FETklW";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 const today=new Date().toISOString().slice(0,10);
 $("today").textContent=new Date().toLocaleDateString("hi-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 $("attendanceDate").value=today;

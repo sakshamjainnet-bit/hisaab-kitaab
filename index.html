@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#087f63">
+  <title>हिसाब किताब</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div><div class="greeting">नमस्ते 👋</div><h1>हिसाब किताब</h1><p id="today"></p></div>
+    <div class="mark">₹</div>
+  </header>
+
+  <main>
+    <section id="home" class="page active">
+      <div class="summary-grid">
+        <article class="summary"><span>आज की हाज़िरी</span><strong id="presentSummary">0/0</strong></article>
+        <article class="summary"><span>आज का लेन-देन</span><strong id="todaySummary">₹0</strong></article>
+      </div>
+      <div class="section-head"><h2>मुख्य मेन्यू</h2></div>
+      <div class="menu-grid">
+        <button class="menu-card" data-go="attendance"><span class="emoji">📅</span><b>Attendance</b><small>रोज़ की हाज़िरी</small></button>
+        <button class="menu-card" data-go="accounts"><span class="emoji">₹</span><b>हिसाब-किताब</b><small>आमदनी और खर्च</small></button>
+        <button class="menu-card" data-go="staff"><span class="emoji">👥</span><b>Staff Details</b><small>कर्मचारियों की जानकारी</small></button>
+        <button class="menu-card" data-go="owner"><span class="emoji">🔐</span><b>Owner Panel</b><small>मालिक के लिए</small></button>
+      </div>
+      <div class="panel"><h3>आज का सारांश</h3><div class="stats-row"><span>कुल कर्मचारी</span><b id="staffCount">0</b></div><div class="stats-row"><span>आज उपस्थित</span><b id="presentCount">0</b></div><div class="stats-row"><span>कुल लेन-देन</span><b id="entryCount">0</b></div></div>
+    </section>
+
+    <section id="attendance" class="page">
+      <div class="page-title"><button class="back" data-go="home">←</button><h2>Attendance</h2></div>
+      <p class="muted">कर्मचारियों की रोज़ की हाज़िरी</p>
+      <div class="panel"><label>तारीख <input type="date" id="attendanceDate"></label><div id="attendanceList"></div></div>
+    </section>
+
+    <section id="accounts" class="page">
+      <div class="page-title"><button class="back" data-go="home">←</button><h2>हिसाब-किताब</h2></div>
+      <div class="summary-grid"><article class="summary"><span>कुल आमदनी</span><strong id="incomeTotal">₹0</strong></article><article class="summary"><span>कुल खर्च</span><strong id="expenseTotal">₹0</strong></article></div>
+      <div class="panel"><h3>लेन-देन जोड़ें</h3><form id="transactionForm">
+        <label>विवरण<input id="txNote" required placeholder="जैसे: सामान खरीदा"></label>
+        <div class="form-row"><label>रकम (₹)<input id="txAmount" type="number" min="1" required placeholder="0"></label><label>प्रकार<select id="txType"><option value="income">आमदनी</option><option value="expense">खर्च</option></select></label></div>
+        <button class="primary" type="submit">लेन-देन जोड़ें</button>
+      </form></div>
+      <div class="panel"><h3>हाल के लेन-देन</h3><div id="transactionList"></div></div>
+    </section>
+
+    <section id="staff" class="page">
+      <div class="page-title"><button class="back" data-go="home">←</button><h2>Staff Details</h2></div>
+      <div class="panel"><p class="muted">स्टाफ की जानकारी देखने के लिए। नया कर्मचारी जोड़ने या हटाने के लिए Owner Panel खोलें।</p><div id="staffList"></div></div>
+    </section>
+
+    <section id="owner" class="page">
+      <div class="page-title"><button class="back" data-go="home">←</button><h2>Owner Panel</h2></div>
+      <div id="ownerLock" class="panel"><h3>मालिक सत्यापन</h3><p class="muted">Owner controls खोलने के लिए PIN डालें। शुरुआती PIN: 1234</p><form id="pinForm"><label>Owner PIN<input id="ownerPin" type="password" inputmode="numeric" maxlength="8" required placeholder="PIN"></label><button class="primary">Unlock</button></form><p id="pinError" class="error"></p></div>
+      <div id="ownerTools" hidden>
+        <div class="panel"><h3>कर्मचारी जोड़ें</h3><form id="staffForm"><label>कर्मचारी का नाम<input id="staffName" required placeholder="नाम"></label><label>मोबाइल नंबर<input id="staffPhone" inputmode="numeric" placeholder="मोबाइल नंबर"></label><button class="primary">कर्मचारी जोड़ें</button></form></div>
+        <div class="panel"><h3>Owner Settings</h3><form id="changePinForm"><label>नया PIN<input id="newPin" type="password" minlength="4" maxlength="8" required placeholder="कम से कम 4 अंक"></label><button class="secondary">PIN बदलें</button></form><button id="lockOwner" class="secondary">Lock Owner Panel</button></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-item selected" data-go="home"><span>⌂</span>होम</button>
+    <button class="nav-item" data-go="staff"><span>♙</span>स्टाफ</button>
+    <button class="nav-item" data-go="accounts"><span>▤</span>रिपोर्ट</button>
+  </nav>
+  <div id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,32 +1,320 @@
-const $=id=>document.getElementById(id);
+
+const $ = id => document.getElementById(id);
+
 const SUPABASE_URL = "https://ximexhmurhkgdhmdkoba.supabase.co";
 const SUPABASE_KEY = "sb_publishable_s_YSvxTSrrFm1nFCIfdLTA_-5FETklW";
 
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
-const today=new Date().toISOString().slice(0,10);
-$("today").textContent=new Date().toLocaleDateString("hi-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
-$("attendanceDate").value=today;
-const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
-const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-let staff=load("hk_staff",[]), attendance=load("hk_attendance",{}), transactions=load("hk_transactions",[]), ownerPin=localStorage.getItem("hk_pin")||"1234", unlocked=false;
-function money(n){return "₹"+Number(n||0).toLocaleString("en-IN")}
-function toast(s){$("toast").textContent=s;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2100)}
-function go(id){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("selected",b.dataset.go===id));if(id==="attendance")renderAttendance();if(id==="staff")renderStaff();if(id==="accounts")renderTransactions();if(id==="home")renderHome();if(id==="owner")renderOwner()}
-document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
-function renderHome(){let day=attendance[today]||{};let present=Object.values(day).filter(x=>x==="present"||x==="half").length;let income=transactions.filter(t=>t.date===today&&t.type==="income").reduce((a,t)=>a+t.amount,0);let expense=transactions.filter(t=>t.date===today&&t.type==="expense").reduce((a,t)=>a+t.amount,0);$("presentSummary").textContent=`${present}/${staff.length}`;$("todaySummary").textContent=money(income-expense);$("staffCount").textContent=staff.length;$("presentCount").textContent=present;$("entryCount").textContent=transactions.length}
-function renderAttendance(){let date=$("attendanceDate").value||today;let day=attendance[date]||{};$("attendanceList").innerHTML=staff.length?staff.map(s=>`<div class="record"><div><b>${esc(s.name)}</b><small>${esc(s.phone||"मोबाइल नंबर नहीं")}</small></div><select data-att="${s.id}" aria-label="${esc(s.name)} की हाज़िरी"><option value="present" ${day[s.id]==="present"?"selected":""}>Present</option><option value="half" ${day[s.id]==="half"?"selected":""}>Half Day</option><option value="absent" ${(!day[s.id]||day[s.id]==="absent")?"selected":""}>Absent</option></select></div>`).join(""):'<p class="empty">अभी कोई कर्मचारी नहीं है। Owner Panel से कर्मचारी जोड़ें।</p>';document.querySelectorAll("[data-att]").forEach(el=>el.addEventListener("change",()=>{attendance[date]??={};attendance[date][el.dataset.att]=el.value;save("hk_attendance",attendance);renderHome();toast("हाज़िरी सेव हो गई")}))}
-$("attendanceDate").addEventListener("change",renderAttendance);
-function renderStaff(){$("staffList").innerHTML=staff.length?staff.map(s=>`<div class="record"><div><b>${esc(s.name)}</b><small>${esc(s.phone||"मोबाइल नंबर नहीं")}</small></div><span class="pill">कर्मचारी</span></div>`).join(""):'<p class="empty">अभी कोई कर्मचारी नहीं जोड़ा गया।</p>'}
-function renderTransactions(){let income=transactions.filter(t=>t.type==="income").reduce((a,t)=>a+t.amount,0),expense=transactions.filter(t=>t.type==="expense").reduce((a,t)=>a+t.amount,0);$("incomeTotal").textContent=money(income);$("expenseTotal").textContent=money(expense);$("transactionList").innerHTML=transactions.length?[...transactions].reverse().map(t=>`<div class="record"><div><b>${esc(t.note)}</b><small>${new Date(t.date+"T00:00:00").toLocaleDateString("hi-IN")}</small></div><b style="color:${t.type==="income"?"#087f63":"#b45c32"}">${t.type==="income"?"+":"−"}${money(t.amount)}</b></div>`).join(""):'<p class="empty">अभी कोई लेन-देन नहीं है।</p>'}
-$("transactionForm").addEventListener("submit",e=>{e.preventDefault();if(!unlocked){toast("लेन-देन जोड़ने के लिए Owner Panel unlock करें");return}transactions.push({id:Date.now(),note:$("txNote").value.trim(),amount:Number($("txAmount").value),type:$("txType").value,date:today});save("hk_transactions",transactions);e.target.reset();renderTransactions();renderHome();toast("लेन-देन सेव हो गया")});
-$("pinForm").addEventListener("submit",e=>{e.preventDefault();if($("ownerPin").value===ownerPin){unlocked=true;$("pinError").textContent="";renderOwner();toast("Owner Panel खुल गया")}else{$("pinError").textContent="गलत PIN। दोबारा कोशिश करें।"}});
-function renderOwner(){$("ownerLock").hidden=unlocked;$("ownerTools").hidden=!unlocked}
-$("staffForm").addEventListener("submit",e=>{e.preventDefault();if(!unlocked)return;staff.push({id:String(Date.now()),name:$("staffName").value.trim(),phone:$("staffPhone").value.trim()});save("hk_staff",staff);e.target.reset();renderStaff();renderAttendance();renderHome();toast("कर्मचारी जोड़ दिया गया")});
-$("changePinForm").addEventListener("submit",e=>{e.preventDefault();if(!unlocked)return;ownerPin=$("newPin").value;localStorage.setItem("hk_pin",ownerPin);e.target.reset();toast("PIN बदल दिया गया")});
-$("lockOwner").addEventListener("click",()=>{unlocked=false;$("ownerPin").value="";renderOwner();toast("Owner Panel lock हो गया")});
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-renderHome();renderStaff();renderTransactions();
-if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const today = new Date().toISOString().slice(0, 10);
+
+let user = null;
+let staff = [];
+let attendance = [];
+let transactions = [];
+
+function money(n) {
+  return "₹" + Number(n || 0).toLocaleString("en-IN");
+}
+
+function toast(message) {
+  $("toast").textContent = message;
+  $("toast").classList.add("show");
+  setTimeout(() => $("toast").classList.remove("show"), 2200);
+}
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;",
+    '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function showLogin() {
+  $("loginPage").hidden = false;
+  $("appContent").hidden = true;
+}
+
+function showApp() {
+  $("loginPage").hidden = true;
+  $("appContent").hidden = false;
+
+  $("today").textContent = new Date().toLocaleDateString("hi-IN", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  });
+
+  $("attendanceDate").value = today;
+}
+
+async function login(e) {
+  e.preventDefault();
+  $("authError").textContent = "Logging in...";
+
+  const { data, error } = await db.auth.signInWithPassword({
+    email: $("loginEmail").value.trim(),
+    password: $("loginPassword").value
+  });
+
+  if (error) {
+    $("authError").textContent = error.message;
+    return;
+  }
+
+  user = data.user;
+  await startApp();
+}
+
+async function logout() {
+  await db.auth.signOut();
+  user = null;
+  staff = [];
+  attendance = [];
+  transactions = [];
+  showLogin();
+  toast("Logged out");
+}
+
+async function startApp() {
+  if (!user) return;
+
+  showApp();
+
+  const results = await Promise.all([
+    db.from("staff").select("*").order("name"),
+    db.from("attendance").select("*"),
+    db.from("transactions").select("*").order("transaction_date", { ascending: false })
+  ]);
+
+  for (const result of results) {
+    if (result.error) {
+      toast(result.error.message);
+      return;
+    }
+  }
+
+  staff = results[0].data || [];
+  attendance = results[1].data || [];
+  transactions = results[2].data || [];
+
+  renderHome();
+  renderStaff();
+  renderAttendance();
+  renderTransactions();
+}
+
+function go(id) {
+  document.querySelectorAll("#appContent .page").forEach(page => {
+    page.classList.toggle("active", page.id === id);
+  });
+
+  document.querySelectorAll(".nav-item").forEach(button => {
+    button.classList.toggle("selected", button.dataset.go === id);
+  });
+
+  if (id === "home") renderHome();
+  if (id === "attendance") renderAttendance();
+  if (id === "staff") renderStaff();
+  if (id === "accounts") renderTransactions();
+}
+
+document.querySelectorAll("[data-go]").forEach(button => {
+  button.addEventListener("click", () => go(button.dataset.go));
+});
+
+function renderHome() {
+  const present = attendance.filter(a =>
+    a.attendance_date === today &&
+    (a.status === "present" || a.status === "half")
+  ).length;
+
+  const income = transactions
+    .filter(t => t.transaction_date === today && t.type === "income")
+    .reduce((sum, t) => sum + Number(t.amount), 0);
+
+  const expense = transactions
+    .filter(t => t.transaction_date === today && t.type === "expense")
+    .reduce((sum, t) => sum + Number(t.amount), 0);
+
+  $("presentSummary").textContent = `${present}/${staff.length}`;
+  $("todaySummary").textContent = money(income - expense);
+  $("staffCount").textContent = staff.length;
+  $("presentCount").textContent = present;
+  $("entryCount").textContent = transactions.length;
+}
+
+function renderStaff() {
+  $("staffList").innerHTML = staff.length
+    ? staff.map(s => `
+      <div class="record">
+        <div>
+          <b>${esc(s.name)}</b>
+          <small>${esc(s.phone || "मोबाइल नंबर नहीं")}</small>
+          <small>Salary: ${money(s.monthly_salary)}</small>
+        </div>
+        <span class="pill">कर्मचारी</span>
+      </div>
+    `).join("")
+    : '<p class="empty">अभी कोई कर्मचारी नहीं है।</p>';
+}
+
+function renderAttendance() {
+  const date = $("attendanceDate").value || today;
+
+  $("attendanceList").innerHTML = staff.length
+    ? staff.map(s => {
+      const record = attendance.find(a =>
+        a.staff_id === s.id && a.attendance_date === date
+      );
+
+      const status = record?.status || "absent";
+
+      return `
+        <div class="record">
+          <div>
+            <b>${esc(s.name)}</b>
+            <small>${esc(s.phone || "")}</small>
+          </div>
+          <select data-att="${s.id}">
+            <option value="present" ${status === "present" ? "selected" : ""}>Present</option>
+            <option value="half" ${status === "half" ? "selected" : ""}>Half Day</option>
+            <option value="absent" ${status === "absent" ? "selected" : ""}>Absent</option>
+          </select>
+        </div>
+      `;
+    }).join("")
+    : '<p class="empty">पहले कर्मचारी जोड़ें।</p>';
+
+  document.querySelectorAll("[data-att]").forEach(el => {
+    el.addEventListener("change", () => saveAttendance(el));
+  });
+}
+
+async function saveAttendance(el) {
+  const staffId = el.dataset.att;
+  const date = $("attendanceDate").value || today;
+
+  const existing = attendance.find(a =>
+    a.staff_id === staffId && a.attendance_date === date
+  );
+
+  let result;
+
+  if (existing) {
+    result = await db.from("attendance")
+      .update({ status: el.value })
+      .eq("id", existing.id);
+  } else {
+    result = await db.from("attendance").insert({
+      owner_id: user.id,
+      staff_id: staffId,
+      attendance_date: date,
+      status: el.value
+    });
+  }
+
+  if (result.error) {
+    toast(result.error.message);
+    return;
+  }
+
+  await startApp();
+  toast("हाज़िरी सेव हो गई");
+}
+
+$("attendanceDate").addEventListener("change", renderAttendance);
+
+function renderTransactions() {
+  const income = transactions
+    .filter(t => t.type === "income")
+    .reduce((sum, t) => sum + Number(t.amount), 0);
+
+  const expense = transactions
+    .filter(t => t.type === "expense")
+    .reduce((sum, t) => sum + Number(t.amount), 0);
+
+  $("incomeTotal").textContent = money(income);
+  $("expenseTotal").textContent = money(expense);
+
+  $("transactionList").innerHTML = transactions.length
+    ? transactions.map(t => `
+      <div class="record">
+        <div>
+          <b>${esc(t.note)}</b>
+          <small>${esc(t.transaction_date)}</small>
+        </div>
+        <b>${t.type === "income" ? "+" : "−"}${money(t.amount)}</b>
+      </div>
+    `).join("")
+    : '<p class="empty">अभी कोई लेन-देन नहीं है।</p>';
+}
+
+$("transactionForm").addEventListener("submit", async e => {
+  e.preventDefault();
+
+  const { error } = await db.from("transactions").insert({
+    owner_id: user.id,
+    note: $("txNote").value.trim(),
+    amount: Number($("txAmount").value),
+    type: $("txType").value,
+    transaction_date: today
+  });
+
+  if (error) {
+    toast(error.message);
+    return;
+  }
+
+  e.target.reset();
+  await startApp();
+  toast("लेन-देन सेव हो गया");
+});
+
+$("staffForm").addEventListener("submit", async e => {
+  e.preventDefault();
+
+  const { error } = await db.from("staff").insert({
+    owner_id: user.id,
+    name: $("staffName").value.trim(),
+    phone: $("staffPhone").value.trim(),
+    monthly_salary: Number($("staffSalary").value || 0),
+    joining_date: today,
+    status: "active"
+  });
+
+  if (error) {
+    toast(error.message);
+    return;
+  }
+
+  e.target.reset();
+  await startApp();
+  toast("कर्मचारी जोड़ दिया गया");
+});
+
+$("loginForm").addEventListener("submit", login);
+$("logoutBtn").addEventListener("click", logout);
+
+async function init() {
+  const { data, error } = await db.auth.getSession();
+
+  if (error) {
+    showLogin();
+    return;
+  }
+
+  if (data.session) {
+    user = data.session.user;
+    await startApp();
+  } else {
+    showLogin();
+  }
+}
+
+init();
+
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}

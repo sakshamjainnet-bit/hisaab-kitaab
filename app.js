@@ -251,7 +251,7 @@ function renderTransactions() {
     : '<p class="empty">अभी कोई लेन-देन नहीं है।</p>';
 }
 
-$("transactionForm").addEventListener("submit", async e => {
+$("transactionForm")?.addEventListener("submit", async e => {
   e.preventDefault();
 
   const { error } = await db.from("transactions").insert({
